@@ -57,7 +57,7 @@ const kafkaPlugin: FastifyPluginAsync<KafkaPluginOptions> = async (
           try {
             const parsedPayload = JSON.parse(message.value.toString())
             await handler(parsedPayload)
-          } catch (error) {
+          } catch (_error) {
             fastify.log.error(
               `[Kafka] Failed parsing message for topic ${topic}`,
             )
