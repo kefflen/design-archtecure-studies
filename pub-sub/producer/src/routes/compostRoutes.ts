@@ -13,8 +13,8 @@ export default async function compostRoutes(fastify: FastifyInstance) {
         weightKg,
         timestamp: new Date().toISOString(),
       }
-      await fastify.kafka.publish('organic-waste-events', eventData)
 
+      await fastify.kafka.publish('organic-waste-events', eventData)
       return reply
         .code(201)
         .send({ status: 'Batch registered in Kafka!', batchId })

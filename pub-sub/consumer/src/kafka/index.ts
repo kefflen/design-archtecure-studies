@@ -2,10 +2,10 @@ import type { FastifyPluginAsync } from 'fastify'
 import fp from 'fastify-plugin'
 import { type EachMessagePayload, Kafka } from 'kafkajs'
 import { kafkaConfig } from './config'
-import type { TopicHandlerMap } from './types'
+import type { TopicRegistry, TypedMessageHandlers } from './topics'
 
 export interface KafkaPluginOptions {
-  handlers?: TopicHandlerMap
+  handlers?: TypedMessageHandlers
 }
 
 const kafkaPlugin: FastifyPluginAsync<KafkaPluginOptions> = async (
@@ -25,15 +25,19 @@ const kafkaPlugin: FastifyPluginAsync<KafkaPluginOptions> = async (
     await producer.connect()
     fastify.log.info(`[Kafka] Producer connected as '${kafkaConfig.clientId}'`)
 
-    fastify.decorate('kafka', {
-      publish: async <T>(topic: string, payload: T) => {
-        const messageBuffer = JSON.stringify(payload)
-        await producer.send({
-          topic,
-          messages: [{ value: messageBuffer }],
-        })
-      },
-    })
+    // Strictly type the implementation to match the declaration
+    const publish = async <T extends keyof TopicRegistry>(
+      topic: T,
+      payload: TopicRegistry[T],
+    ): Promise<void> => {
+      const messageBuffer = JSON.stringify(payload)
+      await producer.send({
+        topic,
+        messages: [{ value: messageBuffer }],
+      })
+    }
+
+    fastify.decorate('kafka', { publish })
   }
 
   // --- CONSUMER SETUP ---
@@ -43,7 +47,7 @@ const kafkaPlugin: FastifyPluginAsync<KafkaPluginOptions> = async (
       `[Kafka] Consumer connected to group '${kafkaConfig.groupId}'`,
     )
 
-    const topics = Object.keys(options.handlers)
+    const topics = Object.keys(options.handlers) as Array<keyof TopicRegistry>
     for (const topic of topics) {
       await consumer.subscribe({ topic, fromBeginning: true })
     }
@@ -52,12 +56,14 @@ const kafkaPlugin: FastifyPluginAsync<KafkaPluginOptions> = async (
       eachMessage: async ({ topic, message }: EachMessagePayload) => {
         if (!message.value) return
 
-        const handler = options.handlers?.[topic]
+        // Type assertion here ensures TypeScript knows this topic is valid
+        const handler = options.handlers?.[topic as keyof TopicRegistry]
         if (handler) {
           try {
             const parsedPayload = JSON.parse(message.value.toString())
             await handler(parsedPayload)
-          } catch (_error) {
+          } catch (error) {
+            console.log(error)
             fastify.log.error(
               `[Kafka] Failed parsing message for topic ${topic}`,
             )
@@ -67,7 +73,6 @@ const kafkaPlugin: FastifyPluginAsync<KafkaPluginOptions> = async (
     })
   }
 
-  // --- GRACEFUL CLEANUP ---
   fastify.addHook('onClose', async () => {
     fastify.log.info('[Kafka] Disconnecting...')
     if (kafkaConfig.enableProducer) await producer.disconnect()
@@ -75,5 +80,4 @@ const kafkaPlugin: FastifyPluginAsync<KafkaPluginOptions> = async (
   })
 }
 
-// Export as a Fastify Plugin
 export default fp(kafkaPlugin, { name: 'fastify-kafka-module' })
