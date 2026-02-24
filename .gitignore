@@ -142,3 +142,6 @@ dist
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 .vite/
+microservices/auth-service/context_gen.exe
+microservices/auth-service/ai_context.md
+microservices/auth-service/sqlite.db

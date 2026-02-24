@@ -1,4 +1,5 @@
 import 'fastify'
+import type { authTopics } from './topics/auth-topics.js'
 
 export interface CompostEvent {
   batchId: string
@@ -7,9 +8,7 @@ export interface CompostEvent {
   timestamp: string
 }
 
-export interface TopicRegistry {
-  'organic-waste-events': CompostEvent
-}
+export type TopicRegistry = {} & authTopics
 
 export type TypedMessageHandlers = {
   [Topic in keyof TopicRegistry]?: (
