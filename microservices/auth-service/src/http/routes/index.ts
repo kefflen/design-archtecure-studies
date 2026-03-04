@@ -1,4 +1,4 @@
-import { FastifyZodProvider } from '../../plugins/setupZodSwaggerPlugin.js'
+import type { FastifyZodProvider } from '../../plugins/setupZodSwaggerPlugin.js'
 import { authRoutes } from './auth.routes.js'
 
 export const routes = (app: FastifyZodProvider) => {

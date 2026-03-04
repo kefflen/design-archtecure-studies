@@ -14,9 +14,10 @@ export type authTopics = {
   'user.delete': {
     id: string
   }
-  'user.login': {
+  'user.logged-in': {
+    name: string
     email: string
-    password: string
+    role: string
     token: string
   }
 }

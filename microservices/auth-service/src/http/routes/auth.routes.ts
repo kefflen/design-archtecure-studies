@@ -4,7 +4,11 @@ import crypto from 'node:crypto'
 import z from 'zod'
 import { parsedEnv } from '../../env.js'
 import { db } from '../../libs/drizzle/connection.js'
-import { type NewUser, usersTable } from '../../libs/drizzle/schema.js'
+import {
+  insertUserSchema,
+  type NewUser,
+  usersTable,
+} from '../../libs/drizzle/schema.js'
 import type { FastifyZodProvider } from '../../plugins/setupZodSwaggerPlugin.js'
 
 export const authRoutes = (app: FastifyZodProvider) => {
@@ -31,6 +35,8 @@ export const authRoutes = (app: FastifyZodProvider) => {
         passwordHash: hashedPassword,
         role: 'USER',
       }
+
+      insertUserSchema.parse(user)
 
       const [newUser] = await db.insert(usersTable).values(user).returning()
 
